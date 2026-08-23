@@ -32,12 +32,16 @@ export async function GET(
     const document = createElement(InvoicePdfDocument, { invoice });
     const pdf = await renderToBuffer(document as Parameters<typeof renderToBuffer>[0]);
     const filename = invoice.invoiceNo.replace(/[^a-zA-Z0-9._-]/g, "_");
+    // `Buffer.buffer` can include bytes outside the PDF view. Copy only the
+    // rendered PDF bytes before sending the response to keep the file valid.
+    const pdfBytes = new Uint8Array(pdf.byteLength);
+    pdfBytes.set(pdf);
 
-    return new NextResponse(pdf.buffer as ArrayBuffer, {
+    return new NextResponse(pdfBytes, {
       headers: {
         "Content-Type": "application/pdf",
         "Content-Disposition": `attachment; filename="${filename}.pdf"`,
-        "Content-Length": String(pdf.byteLength),
+        "Content-Length": String(pdfBytes.byteLength),
         "Cache-Control": "no-store",
       },
     });
