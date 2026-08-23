@@ -1,12 +1,14 @@
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Printer, Download, CreditCard } from "lucide-react";
+import { ArrowLeft, Download } from "lucide-react";
 import PrintButton from "./PrintButton";
 import InvoiceStatusUpdater from "./InvoiceStatusUpdater";
 import { formatDate } from "@/lib/date";
 
 export const dynamic = "force-dynamic";
+
+const enclectaAddress = "KOHINOOR SAPPHIRE, Ram Nagar, Tathawade, Pune, Pimpri-Chinchwad, Maharashtra 411033";
 
 export default async function InvoiceDetailsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -35,7 +37,7 @@ export default async function InvoiceDetailsPage({ params }: { params: Promise<{
           <a 
             href={`/api/invoices/${invoice.id}/pdf`} 
             download 
-            className="flex items-center gap-2 bg-white text-black px-4 py-2 rounded-xl font-medium transition-colors hover:bg-white/90"
+            className="flex items-center gap-2 bg-orange-500 text-white px-4 py-2 rounded-xl font-medium transition-colors hover:bg-orange-600"
           >
             <Download className="w-4 h-4" />
             PDF
@@ -47,12 +49,12 @@ export default async function InvoiceDetailsPage({ params }: { params: Promise<{
         <div className="p-10">
           <div className="flex justify-between items-start border-b border-slate-200 pb-8 mb-8">
             <div>
-              <h1 className="text-4xl font-extrabold text-indigo-600 tracking-tight">INVOICE</h1>
-              <p className="text-slate-500 font-medium mt-1">{invoice.invoiceNo}</p>
+              <h1 className="text-4xl font-extrabold text-orange-600 tracking-tight">INVOICE</h1>
+              <p className="text-orange-700 font-medium mt-1">{invoice.invoiceNo}</p>
             </div>
             <div className="text-right">
-              <h2 className="text-xl font-bold text-slate-800">Enclecta Inc.</h2>
-              <p className="text-slate-500 text-sm mt-1">123 Tech Boulevard<br/>Suite 400<br/>San Francisco, CA 94105</p>
+              <h2 className="text-xl font-bold text-orange-700">Enclecta Ventures LLP</h2>
+              <p className="text-orange-900/70 text-sm mt-1">{enclectaAddress}</p>
             </div>
           </div>
 
@@ -62,7 +64,6 @@ export default async function InvoiceDetailsPage({ params }: { params: Promise<{
               <h3 className="text-lg font-bold text-slate-800">{invoice.client.companyName}</h3>
               <p className="text-slate-600">{invoice.client.name}</p>
               <p className="text-slate-500 text-sm mt-1">{invoice.client.email}</p>
-              {invoice.client.address && <p className="text-slate-500 text-sm">{invoice.client.address}</p>}
             </div>
             <div className="text-right">
               <div className="mb-4">
@@ -117,7 +118,7 @@ export default async function InvoiceDetailsPage({ params }: { params: Promise<{
               )}
               <div className="flex justify-between py-4 border-t-2 border-slate-800 mt-2">
                 <span className="text-xl font-bold text-slate-800">Grand Total</span>
-                <span className={`text-xl font-bold ${invoice.status === 'PAID' ? 'text-emerald-600' : 'text-indigo-600'}`}>
+                <span className={`text-xl font-bold ${invoice.status === 'PAID' ? 'text-emerald-600' : 'text-orange-600'}`}>
                   ₹{invoice.grandTotal.toFixed(2)}
                 </span>
               </div>
@@ -148,14 +149,8 @@ export default async function InvoiceDetailsPage({ params }: { params: Promise<{
           </div>
 
           <div className="mt-16 pt-8 border-t border-slate-200 text-slate-500 text-sm text-center">
-            {invoice.status === 'PAID' ? (
-              <p className="font-medium text-emerald-600 text-base">Payment received in full. Thank you for your business!</p>
-            ) : (
-              <>
-                <p>Please make payment within 30 days of receiving this invoice.</p>
-                <p className="font-medium mt-1">Thank you for your business!</p>
-              </>
-            )}
+            {invoice.status === 'PAID' && <p className="font-medium text-emerald-600 text-base">Payment received in full. Thank you for your business!</p>}
+            {invoice.status !== 'PAID' && <p className="font-medium">Thank you for your business!</p>}
           </div>
         </div>
       </div>

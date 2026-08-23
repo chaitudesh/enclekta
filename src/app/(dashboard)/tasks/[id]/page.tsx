@@ -31,6 +31,10 @@ export default async function TaskDetailsPage({ params }: { params: Promise<{ id
 
   if (!task) notFound();
 
+  if (session.user.role === "EMPLOYEE" && task.assigneeId !== session.user.id) {
+    notFound();
+  }
+
   const getPriorityColor = (priority: string) => {
     switch (priority) {
       case "LOW": return "text-blue-400 bg-blue-400/10 border-blue-400/20";

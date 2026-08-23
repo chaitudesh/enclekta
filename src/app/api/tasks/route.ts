@@ -4,6 +4,7 @@ import type { Prisma } from "@prisma/client";
 import { authOptions } from "@/lib/auth";
 import { notifyTaskAssigned } from "@/lib/notifications";
 import { prisma } from "@/lib/prisma";
+import { canManageTasks } from "@/lib/task-permissions";
 
 export async function GET(req: Request) {
   try {
@@ -49,6 +50,13 @@ export async function POST(req: Request) {
     const session = await getServerSession(authOptions);
     if (!session) {
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+    }
+
+    if (!canManageTasks(session.user?.role)) {
+      return NextResponse.json(
+        { message: "Only task managers can create and assign tasks" },
+        { status: 403 }
+      );
     }
 
     const body = await req.json();

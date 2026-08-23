@@ -9,17 +9,18 @@ type TaskFormModalProps = {
   onSuccess: (task: any) => void;
   users: any[];
   projects: any[];
+  task?: any;
 };
 
-export default function TaskFormModal({ onClose, onSuccess, users, projects }: TaskFormModalProps) {
+export default function TaskFormModal({ onClose, onSuccess, users, projects, task }: TaskFormModalProps) {
   const [formData, setFormData] = useState({
-    title: "",
-    description: "",
-    priority: "MEDIUM",
-    status: "TODO",
-    dueDate: "",
-    assigneeId: "",
-    projectId: ""
+    title: task?.title || "",
+    description: task?.description || "",
+    priority: task?.priority || "MEDIUM",
+    status: task?.status || "TODO",
+    dueDate: task?.dueDate ? new Date(task.dueDate).toISOString().slice(0, 10) : "",
+    assigneeId: task?.assignee?.id || "",
+    projectId: task?.project?.id || ""
   });
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
@@ -30,8 +31,8 @@ export default function TaskFormModal({ onClose, onSuccess, users, projects }: T
     setError("");
 
     try {
-      const res = await fetch("/api/tasks", {
-        method: "POST",
+      const res = await fetch(task ? `/api/tasks/${task.id}` : "/api/tasks", {
+        method: task ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(formData),
       });
@@ -70,7 +71,7 @@ export default function TaskFormModal({ onClose, onSuccess, users, projects }: T
         className="relative w-full max-w-lg glass-card rounded-2xl shadow-2xl overflow-hidden border border-white/10"
       >
         <div className="p-6 border-b border-white/10 flex justify-between items-center">
-          <h2 className="text-xl font-semibold text-foreground">Create Task</h2>
+          <h2 className="text-xl font-semibold text-foreground">{task ? "Edit Task" : "Create Task"}</h2>
           <button 
             onClick={onClose}
             className="p-2 hover:bg-white/10 rounded-full text-muted-foreground transition-colors"
@@ -192,7 +193,7 @@ export default function TaskFormModal({ onClose, onSuccess, users, projects }: T
                 disabled={isLoading}
                 className="px-5 py-2.5 bg-primary text-primary-foreground rounded-xl font-medium hover:bg-primary/90 transition-colors disabled:opacity-50"
               >
-                {isLoading ? "Creating..." : "Create Task"}
+                {isLoading ? (task ? "Saving..." : "Creating...") : (task ? "Save Changes" : "Create Task")}
               </button>
             </div>
           </form>

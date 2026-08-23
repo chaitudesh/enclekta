@@ -2,7 +2,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { LayoutDashboard, Users, CheckSquare, FileText, CreditCard, FolderOpen } from "lucide-react";
+import { LayoutDashboard, Users, CheckSquare, FileText, CreditCard, FolderOpen, UserCog } from "lucide-react";
 import NotificationsBell from "@/components/NotificationsBell";
 import SignOutButton from "@/components/SignOutButton";
 import { prisma } from "@/lib/prisma";
@@ -50,6 +50,9 @@ export default async function DashboardLayout({
           <NavItem href="/tasks" icon={<CheckSquare className="w-5 h-5" />} label="Tasks" />
           <NavItem href="/invoices" icon={<FileText className="w-5 h-5" />} label="Invoices" />
           <NavItem href="/payments" icon={<CreditCard className="w-5 h-5" />} label="Payments" />
+          {session.user.role === "ADMIN" && (
+            <NavItem href="/users" icon={<UserCog className="w-5 h-5" />} label="Users" />
+          )}
         </nav>
 
         <div className="p-4 border-t border-white/10">
