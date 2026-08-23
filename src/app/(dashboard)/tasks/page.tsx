@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import TaskList from "./TaskList";
+import { canManageTasks } from "@/lib/task-permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +44,12 @@ export default async function TasksPage() {
       </header>
 
       <div>
-        <TaskList initialTasks={tasks} users={users} projects={projects} />
+        <TaskList
+          initialTasks={tasks}
+          users={users}
+          projects={projects}
+          canManageTasks={canManageTasks(session?.user?.role)}
+        />
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Search, CheckSquare, Clock } from "lucide-react";
+import { Plus, Search, CheckSquare, Clock, Pencil, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence } from "framer-motion";
 import Link from "next/link";
@@ -19,10 +19,11 @@ type TaskType = {
   project: { id: string; name: string } | null;
 };
 
-export default function TaskList({ initialTasks, users, projects }: { initialTasks: any[], users: any[], projects: any[] }) {
+export default function TaskList({ initialTasks, users, projects, canManageTasks }: { initialTasks: any[], users: any[], projects: any[], canManageTasks: boolean }) {
   const [tasks, setTasks] = useState<TaskType[]>(initialTasks);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [editingTask, setEditingTask] = useState<TaskType | null>(null);
   const router = useRouter();
 
   const handleStatusChange = async (taskId: string, newStatus: string) => {
@@ -37,6 +38,16 @@ export default function TaskList({ initialTasks, users, projects }: { initialTas
     } catch (err) {
       console.error("Failed to update task status");
     }
+  };
+
+  const handleDelete = async (task: TaskType) => {
+    if (!window.confirm(`Delete “${task.title}”? This cannot be undone.`)) return;
+
+    const res = await fetch(`/api/tasks/${task.id}`, { method: "DELETE" });
+    if (!res.ok) return;
+
+    setTasks((current) => current.filter((item) => item.id !== task.id));
+    router.refresh();
   };
 
   const getPriorityColor = (priority: string) => {
@@ -56,14 +67,16 @@ export default function TaskList({ initialTasks, users, projects }: { initialTas
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-end mb-4">
-        <button 
+      {canManageTasks && (
+        <div className="flex justify-end mb-4">
+          <button
           onClick={() => setIsModalOpen(true)}
           className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-xl font-medium hover:bg-primary/90 transition-colors shadow-[0_0_15px_-3px_rgba(99,102,241,0.4)]"
         >
           <Plus className="w-4 h-4" /> Add Task
-        </button>
-      </div>
+          </button>
+        </div>
+      )}
 
       <div className="glass-card rounded-2xl border border-white/5 overflow-hidden">
         <div className="p-6 border-b border-white/10 flex items-center justify-between">
@@ -89,6 +102,7 @@ export default function TaskList({ initialTasks, users, projects }: { initialTas
                 <th className="px-6 py-4 font-medium">Due Date</th>
                 <th className="px-6 py-4 font-medium">Priority</th>
                 <th className="px-6 py-4 font-medium">Status</th>
+                {canManageTasks && <th className="px-6 py-4 font-medium text-right">Actions</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
@@ -134,21 +148,29 @@ export default function TaskList({ initialTasks, users, projects }: { initialTas
                     </span>
                   </td>
                   <td className="px-6 py-4">
-                    <select
-                      value={task.status}
-                      onChange={(e) => handleStatusChange(task.id, e.target.value)}
-                      className="bg-black/20 border border-white/10 rounded-lg px-2 py-1.5 text-xs font-medium text-foreground focus:outline-none focus:border-primary/50 transition-colors"
-                    >
+                    <select value={task.status} onChange={(e) => handleStatusChange(task.id, e.target.value)} className="bg-black/20 border border-white/10 rounded-lg px-2 py-1.5 text-xs font-medium text-foreground focus:outline-none focus:border-primary/50 transition-colors">
                       <option value="TODO" className="bg-[#1c2128]">To Do</option>
                       <option value="IN_PROGRESS" className="bg-[#1c2128]">In Progress</option>
                       <option value="REVIEW" className="bg-[#1c2128]">Review</option>
                       <option value="COMPLETED" className="bg-[#1c2128]">Completed</option>
                     </select>
                   </td>
+                  {canManageTasks && (
+                    <td className="px-6 py-4">
+                      <div className="flex justify-end gap-2">
+                        <button onClick={() => setEditingTask(task)} className="p-2 rounded-lg hover:bg-white/10 text-muted-foreground hover:text-foreground" aria-label={`Edit ${task.title}`}>
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                        <button onClick={() => handleDelete(task)} className="p-2 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive" aria-label={`Delete ${task.title}`}>
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </td>
+                  )}
                 </tr>
               )) : (
                 <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-muted-foreground">
+                  <td colSpan={canManageTasks ? 7 : 6} className="px-6 py-12 text-center text-muted-foreground">
                     No tasks found.
                   </td>
                 </tr>
@@ -164,6 +186,22 @@ export default function TaskList({ initialTasks, users, projects }: { initialTas
             onClose={() => setIsModalOpen(false)} 
             onSuccess={(newTask) => {
               setTasks([newTask, ...tasks]);
+              router.refresh();
+            }}
+            users={users}
+            projects={projects}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {editingTask && (
+          <TaskFormModal
+            task={editingTask}
+            onClose={() => setEditingTask(null)}
+            onSuccess={(updatedTask) => {
+              setTasks((current) => current.map((task) => task.id === updatedTask.id ? updatedTask : task));
+              setEditingTask(null);
               router.refresh();
             }}
             users={users}
